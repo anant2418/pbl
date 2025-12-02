@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Product Comparison Hub</title>
+  <style>
+    :root {
+      --indigo: #4f46e5;
+      --bg: #f9fafb;
+      --border: #e5e7eb;
+      --text-gray: #6b7280;
+    }
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: var(--bg);
+      color: #111;
+    }
+    header, footer {
+      max-width: 1100px;
+      margin: auto;
+      padding: 1rem;
+    }
+    header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 0.2rem;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 1.5rem;
+      max-width: 1100px;
+      margin: auto;
+      padding: 1rem;
+    }
+    @media(max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: white;
+      border-radius: 1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      padding: 1.2rem;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 0.4rem;
+      font-size: 0.9rem;
+    }
+    input:focus, select:focus {
+      outline: 2px solid #c7d2fe;
+      border-color: var(--indigo);
+    }
+    button {
+      cursor: pointer;
+    }
+    .btn {
+      background: var(--indigo);
+      color: white;
+      border: none;
+    }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+    }
+    .btn-red {
+      color: #dc2626;
+      border: 1px solid var(--border);
+      background: transparent;
+    }
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1rem;
+    }
+    .product {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      padding: 0.8rem;
+    }
+    .product img {
+      width: 100px;
+      height: 80px;
+      object-fit: cover;
+      border-radius: 0.4rem;
+    }
+    .product h3 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin: 0;
+    }
+    .text-gray { color: var(--text-gray); }
+    .stars {
+      display: inline-flex;
+      align-items: center;
+    }
+    .star {
+      color: gold;
+      font-size: 1rem;
+      margin-right: 2px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 0.6rem;
+      text-align: left;
+    }
+    th {
+      background: #f3f4f6;
+    }
+    .recommend {
+      background: #ecfdf5;
+      border: 1px solid #10b981;
+      padding: 0.8rem;
+      border-radius: 0.5rem;
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Product Comparison Hub</h1>
+    <p class="text-gray">Search products, compare prices and ratings, and jump to buy links.</p>
+  </header>
+
+  <main>
+    <!-- LEFT PANEL -->
+    <aside class="card">
+      <div>
+        <label>Search</label>
+        <input id="searchInput" placeholder="product name or site...">
+      </div>
+      <div style="margin-top:1rem;">
+        <label>Sort</label>
+        <select id="sortSelect">
+          <option value="relevance">Relevance (default)</option>
+          <option value="price-asc">Price: Low → High</option>
+          <option value="price-desc">Price: High → Low</option>
+          <option value="rating">Rating</option>
+        </select>
+      </div>
+      <hr style="margin:1rem 0;">
+      <h3>Add Product (manual)</h3>
+      <form id="addForm">
+        <input id="title" placeholder="Title" required>
+        <div style="display:flex; gap:0.5rem;">
+          <input id="price" placeholder="Price" required>
+          <input id="rating" placeholder="Rating (0-5)" required>
+        </div>
+        <input id="site" placeholder="Site name (e.g. Amazon)">
+        <input id="url" placeholder="Buy URL">
+        <div style="display:flex; gap:0.5rem; margin-top:0.5rem;">
+          <button type="submit" class="btn">Add</button>
+          <button type="button" id="clearBtn" class="btn-outline">Clear</button>
+        </div>
+      </form>
+    </aside>
+
+    <!-- RIGHT PANEL -->
+    <section>
+      <div class="card">
+        <h2>Results (<span id="count"></span>)</h2>
+        <div id="productList" class="products-grid"></div>
+      </div>
+
+      <div class="card" style="margin-top:1rem;">
+        <h2>Comparison (<span id="compareCount"></span>)</h2>
+        <div id="compareTableContainer"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p class="text-gray">@TechyGeeks.</p>
+  </footer>
+
+  <script>
+    // Sample realistic data for one phone on multiple sites
+    const sampleProducts = [
+      { id: 'p1', title: 'Samsung Galaxy M15 5G (6GB RAM, 128GB)', price: 14499, rating: 4.4, site: 'Amazon', url: '#', image: 'https://via.placeholder.com/200x140?text=Amazon' },
+      { id: 'p2', title: 'Samsung Galaxy M15 5G (6GB RAM, 128GB)', price: 14999, rating: 4.3, site: 'Flipkart', url: '#', image: 'https://via.placeholder.com/200x140?text=Flipkart' },
+      { id: 'p3', title: 'Samsung Galaxy M15 5G (6GB RAM, 128GB)', price: 15249, rating: 4.2, site: 'Croma', url: '#', image: 'https://via.placeholder.com/200x140?text=Croma' },
+      { id: 'p4', title: 'Samsung Galaxy M15 5G (6GB RAM, 128GB)', price: 15899, rating: 4.1, site: 'Reliance Digital', url: '#', image: 'https://via.placeholder.com/200x140?text=Reliance' }
+    ];
+
+    let products = [...sampleProducts];
+    let compareIds = ['p1', 'p2', 'p3', 'p4']; // Preselected for demo
+
+    const productList = document.getElementById('productList');
+    const count = document.getElementById('count');
+    const compareCount = document.getElementById('compareCount');
+    const compareTableContainer = document.getElementById('compareTableContainer');
+
+    function renderStars(rating) {
+      let html = '';
+      for (let i = 1; i <= 5; i++) {
+        html += `<span class="star">${i <= Math.round(rating) ? '★' : '☆'}</span>`;
+      }
+      return `<span class="stars">${html}<span style="margin-left:4px;font-size:0.8rem;color:gray">${rating.toFixed(1)}</span></span>`;
+    }
+
+    function renderProducts() {
+      const query = document.getElementById('searchInput').value.toLowerCase().trim();
+      const sort = document.getElementById('sortSelect').value;
+      let list = products.filter(p => p.title.toLowerCase().includes(query) || p.site.toLowerCase().includes(query));
+
+      if (sort === 'price-asc') list.sort((a,b)=>a.price-b.price);
+      if (sort === 'price-desc') list.sort((a,b)=>b.price-a.price);
+      if (sort === 'rating') list.sort((a,b)=>b.rating-a.rating);
+
+      count.textContent = list.length;
+      productList.innerHTML = '';
+
+      list.forEach(p => {
+        const selected = compareIds.includes(p.id);
+        const div = document.createElement('div');
+        div.className = 'product';
+        div.innerHTML = `
+          <img src="${p.image}" alt="">
+          <div>
+            <h3>${p.title}</h3>
+            <div class="text-gray">${p.site}</div>
+            <div style="margin-top:0.3rem;display:flex;align-items:center;gap:0.5rem;">
+              <strong>₹${p.price.toFixed(2)}</strong> ${renderStars(p.rating)}
+            </div>
+            <div style="margin-top:0.4rem;display:flex;gap:0.3rem;flex-wrap:wrap;">
+              <a href="${p.url}" target="_blank"><button class="btn-outline">Buy on ${p.site}</button></a>
+              <button onclick="toggleCompare('${p.id}')" class="btn-outline" style="${selected ? 'background:#eef2ff;border-color:#c7d2fe;' : ''}">${selected ? 'Selected' : 'Compare'}</button>
+              <button onclick="removeProduct('${p.id}')" class="btn-red">Remove</button>
+            </div>
+          </div>
+        `;
+        productList.appendChild(div);
+      });
+    }
+
+    function toggleCompare(id) {
+      if (compareIds.includes(id)) {
+        compareIds = compareIds.filter(x=>x!==id);
+      } else {
+        compareIds.push(id);
+        if (compareIds.length > 4) compareIds.shift();
+      }
+      renderProducts();
+      renderComparison();
+    }
+
+    function removeProduct(id) {
+      products = products.filter(p=>p.id!==id);
+      compareIds = compareIds.filter(x=>x!==id);
+      renderProducts();
+      renderComparison();
+    }
+
+    function renderComparison() {
+      const selected = products.filter(p=>compareIds.includes(p.id));
+      compareCount.textContent = selected.length;
+
+      if (selected.length === 0) {
+        compareTableContainer.innerHTML = `<p class="text-gray">Select up to 4 products using the "Compare" button to see a side-by-side view.</p>`;
+        return;
+      }
+
+      // Find the best product (highest rating, lowest price)
+      let best = selected.reduce((prev, curr) => {
+        if (curr.rating > prev.rating) return curr;
+        if (curr.rating === prev.rating && curr.price < prev.price) return curr;
+        return prev;
+      });
+
+      let table = `
+        <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th>Feature</th>${selected.map(p=>`<th>${p.site}</th>`).join('')}</tr>
+          </thead>
+          <tbody>
+            <tr><td>Price</td>${selected.map(p=>`<td>₹${p.price.toFixed(2)}</td>`).join('')}</tr>
+            <tr><td>Rating</td>${selected.map(p=>`<td>${renderStars(p.rating)}</td>`).join('')}</tr>
+            <tr><td>Buy Link</td>${selected.map(p=>`<td><a href="${p.url}" target="_blank">Visit ${p.site}</a></td>`).join('')}</tr>
+          </tbody>
+        </table>
+        </div>
+        <div class="recommend">
+          <strong>Recommended:</strong> Best deal is <strong>${best.site}</strong> offering <strong>${best.title}</strong> at ₹${best.price.toFixed(2)} with ${best.rating.toFixed(1)}★ rating.
+        </div>
+      `;
+      compareTableContainer.innerHTML = table;
+    }
+
+    document.getElementById('addForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const title = document.getElementById('title').value.trim();
+      const price = parseFloat(document.getElementById('price').value) || 0;
+      const rating = parseFloat(document.getElementById('rating').value) || 0;
+      const site = document.getElementById('site').value || 'Unknown';
+      const url = document.getElementById('url').value || '#';
+      const newProduct = {
+        id: 'p' + Math.floor(Math.random()*100000),
+        title, price, rating, site, url,
+        image: 'https://via.placeholder.com/200x140?text=New+Product'
+      };
+      products.unshift(newProduct);
+      e.target.reset();
+      renderProducts();
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      document.getElementById('addForm').reset();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', renderProducts);
+    document.getElementById('sortSelect').addEventListener('change', renderProducts);
+
+    renderProducts();
+    renderComparison();
+  </script>
+</body>
+</html>
